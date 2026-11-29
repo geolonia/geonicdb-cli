@@ -7,13 +7,12 @@
 
 ## [Unreleased]
 
-### 追加
-- `snapshots create --query/--id/--priority/--lifetime`: 非同期 frozen-view Snapshot の作成（geonicdb v0.29.0, #4178）
-- `entities list/get --snapshot <id>`: `NGSILD-Snapshot` ヘッダで frozen-view を参照
-- `admin tenants quotas/usage/ip-restrictions/deletion-report`
+## [0.29.1] - 2026-11-29
 
-### 変更
-- E2E 用ブローカー pin を geonicdb v0.29.0 に更新
+### 2026-11-29
+- **CI**: タグ `v0.29.0` を誤った commit に push したため欠番とし、同内容を 0.29.1 として公開する (#290)
+- **Feat**: `snapshots create --query/--id/--priority/--lifetime` を追加し、本体 geolonia/geonicdb#4178 の非同期 frozen-view Snapshot を作成できるようにした。`--query` なしは従来どおりの同期コピー。`--id/--priority/--lifetime` は `--query` 必須。`entities list` / `entities get` に `--snapshot <id>`（`NGSILD-Snapshot` ヘッダ）を追加。E2E 用ブローカー pin を geonicdb v0.29.0 に更新 (#289)
+- **Feat**: `admin tenants quotas` / `usage` / `ip-restrictions` / `deletion-report` を追加 (#289)
 
 ## [0.28.0] - 2026-11-23
 
@@ -466,7 +465,8 @@
 ### 2026-02-26
 - **Docs**: README にインストール手順・使い方・コマンドリファレンスを追加 (#1)
 
-[Unreleased]: https://github.com/geolonia/geonicdb-cli/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/geolonia/geonicdb-cli/compare/v0.29.1...HEAD
+[0.29.1]: https://github.com/geolonia/geonicdb-cli/compare/v0.28.0...v0.29.1
 [0.28.0]: https://github.com/geolonia/geonicdb-cli/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/geolonia/geonicdb-cli/compare/v0.26.1...v0.27.0
 [0.26.1]: https://github.com/geolonia/geonicdb-cli/compare/v0.26.0...v0.26.1
