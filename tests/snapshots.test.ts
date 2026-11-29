@@ -72,6 +72,32 @@ describe("snapshots command", () => {
   });
 
   describe("create", () => {
+    it("rejects an invalid --priority", async () => {
+      await expect(
+        runCommand(program, ["snapshots", "create", "--query", "{}", "--priority", "3abc"]),
+      ).rejects.toThrow("integer from 1 to 10");
+      expect(mockClient.post).not.toHaveBeenCalled();
+    });
+
+    it("posts a frozen-view body with --query and reports the Location id", async () => {
+      mockClient.post.mockResolvedValue({
+        ...mockResponse(undefined, 201),
+        headers: new Headers({ location: "/ngsi-ld/v1/snapshots/urn%3Angsi-ld%3ASnapshot%3Aa" }),
+      });
+      await runCommand(program, [
+        "snapshots", "create", "--query", '{"entities":[{"type":"Room"}]}',
+        "--priority", "3", "--lifetime", "PT2H",
+      ]);
+
+      expect(mockClient.post).toHaveBeenCalledWith("/snapshots", {
+        type: "Snapshot",
+        snapshotQueries: [{ type: "Query", entities: [{ type: "Room" }] }],
+        snapshotPriority: 3,
+        snapshotLifetime: "PT2H",
+      });
+      expect(printSuccess).toHaveBeenCalledWith(expect.stringContaining("urn:ngsi-ld:Snapshot:a"));
+    });
+
     // #189: the server requires a body ("Request body is required"); the client
     // layer turns the explicit {} into {"@context": core} under ld+json.
     it("posts an explicit empty body to /snapshots", async () => {

@@ -148,6 +148,110 @@ export function registerTenantsCommand(parent: Command): void {
     },
   ]);
 
+  // tenants quotas / usage / ip-restrictions / deletion-report
+  const tenantPath = (id: unknown, sub: string) =>
+    `/admin/tenants/${encodeURIComponent(String(id))}/${sub}`;
+
+  const quotas = tenants
+    .command("quotas <id> [json]")
+    .description("Show a tenant's quotas, or update them when JSON (inline, @file or -) is given")
+    .action(
+      withErrorHandler(async (id: unknown, json: unknown, _opts: unknown, cmd: Command) => {
+        const client = createClient(cmd);
+        if (json === undefined) {
+          outputResponse(await client.rawRequest("GET", tenantPath(id, "quotas")), getFormat(cmd));
+          return;
+        }
+        const body = await parseJsonInput(String(json));
+        outputResponse(
+          await client.rawRequest("PUT", tenantPath(id, "quotas"), { body }),
+          getFormat(cmd),
+        );
+      }),
+    );
+  addExamples(quotas, [
+    { description: "Show quotas", command: "geonic admin tenants quotas <tenant-id>" },
+    {
+      description: "Update quotas from a file",
+      command: "geonic admin tenants quotas <tenant-id> @quotas.json",
+    },
+  ]);
+
+  const usage = tenants
+    .command("usage <id>")
+    .description("Show a tenant's usage history")
+    .option("--start-date <date>", "Start date (YYYY-MM-DD)")
+    .option("--end-date <date>", "End date (YYYY-MM-DD)")
+    .option("--limit <n>", "Maximum number of records", parseNonNegativeInt)
+    .action(
+      withErrorHandler(async (id: unknown, opts: Record<string, unknown>, cmd: Command) => {
+        const client = createClient(cmd);
+        const params: Record<string, string> = {};
+        if (opts.startDate) params.startDate = String(opts.startDate);
+        if (opts.endDate) params.endDate = String(opts.endDate);
+        if (opts.limit !== undefined) params.limit = String(opts.limit);
+        outputResponse(
+          await client.rawRequest("GET", tenantPath(id, "usage"), { params }),
+          getFormat(cmd),
+        );
+      }),
+    );
+  addExamples(usage, [
+    { description: "Show recent usage", command: "geonic admin tenants usage <tenant-id> --limit 30" },
+  ]);
+
+  const ipRestrictions = tenants
+    .command("ip-restrictions <id> [json]")
+    .description("Show a tenant's IP restrictions, or set them when JSON (inline, @file or -) is given")
+    .option("--delete", "Remove the tenant-level IP restrictions")
+    .action(
+      withErrorHandler(async (id: unknown, json: unknown, opts: Record<string, unknown>, cmd: Command) => {
+        const client = createClient(cmd);
+        if (opts.delete) {
+          await client.rawRequest("DELETE", tenantPath(id, "ip-restrictions"));
+          printSuccess("IP restrictions removed.");
+          return;
+        }
+        if (json === undefined) {
+          outputResponse(
+            await client.rawRequest("GET", tenantPath(id, "ip-restrictions")),
+            getFormat(cmd),
+          );
+          return;
+        }
+        const body = await parseJsonInput(String(json));
+        outputResponse(
+          await client.rawRequest("PUT", tenantPath(id, "ip-restrictions"), { body }),
+          getFormat(cmd),
+        );
+      }),
+    );
+  addExamples(ipRestrictions, [
+    { description: "Show IP restrictions", command: "geonic admin tenants ip-restrictions <tenant-id>" },
+    {
+      description: "Restrict the Admin API to one CIDR",
+      command:
+        "geonic admin tenants ip-restrictions <tenant-id> '{scope:\"admin\",allowedIps:[\"203.0.113.0/24\"]}'",
+    },
+    { description: "Remove restrictions", command: "geonic admin tenants ip-restrictions <tenant-id> --delete" },
+  ]);
+
+  const deletionReport = tenants
+    .command("deletion-report <id>")
+    .description("Show the deletion report of a tenant")
+    .action(
+      withErrorHandler(async (id: unknown, _opts: unknown, cmd: Command) => {
+        const client = createClient(cmd);
+        outputResponse(
+          await client.rawRequest("GET", tenantPath(id, "deletion-report")),
+          getFormat(cmd),
+        );
+      }),
+    );
+  addExamples(deletionReport, [
+    { description: "Show deletion report", command: "geonic admin tenants deletion-report <tenant-id>" },
+  ]);
+
   // tenants create
   const create = tenants
     .command("create [json]")

@@ -247,6 +247,22 @@ describe("entities command", () => {
   });
 
   describe("get", () => {
+    it("rejects an empty --snapshot before sending a request", async () => {
+      await expect(
+        runCommand(program, ["entities", "get", "e1", "--snapshot", ""]),
+      ).rejects.toThrow("non-empty snapshot ID");
+      expect(mockClient.get).not.toHaveBeenCalled();
+    });
+
+    it("sends the NGSILD-Snapshot header with --snapshot", async () => {
+      mockClient.get.mockResolvedValue(mockResponse({ id: "e1" }));
+      await runCommand(program, ["entities", "get", "e1", "--snapshot", "urn:ngsi-ld:Snapshot:a"]);
+
+      expect(mockClient.get).toHaveBeenCalledWith("/entities/e1", {}, {
+        "NGSILD-Snapshot": "urn:ngsi-ld:Snapshot:a",
+      });
+    });
+
     it("calls client.get with encoded entity ID", async () => {
       mockClient.get.mockResolvedValue(mockResponse({ id: "urn:ngsi-ld:Sensor:001" }));
       await runCommand(program, ["entities", "get", "urn:ngsi-ld:Sensor:001"]);

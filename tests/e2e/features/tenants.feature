@@ -112,3 +112,16 @@ Feature: Admin tenant management
     Then the exit code should be 0
     And stdout should be valid JSON
     And the output should not contain "membership01@example.com"
+
+  Scenario Outline: Read tenant <sub> endpoint
+    Given I am logged in as super admin
+    And I run `geonic admin tenants create '{"name":"test_tenant_x<sub>","description":"Tenant sub"}'`
+    And I run `geonic admin tenants list --format json`
+    And I save the ID from the JSON output
+    When I run `geonic admin tenants <sub> $ID` replacing ID
+    Then the exit code should be 0
+
+    Examples:
+      | sub             |
+      | quotas          |
+      | ip-restrictions |

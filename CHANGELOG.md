@@ -7,6 +7,14 @@
 
 ## [Unreleased]
 
+### 追加
+- `snapshots create --query/--id/--priority/--lifetime`: 非同期 frozen-view Snapshot の作成（geonicdb v0.29.0, #4178）
+- `entities list/get --snapshot <id>`: `NGSILD-Snapshot` ヘッダで frozen-view を参照
+- `admin tenants quotas/usage/ip-restrictions/deletion-report`
+
+### 変更
+- E2E 用ブローカー pin を geonicdb v0.29.0 に更新
+
 ## [0.28.0] - 2026-11-23
 
 ### 2026-11-23
