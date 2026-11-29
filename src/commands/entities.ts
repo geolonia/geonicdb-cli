@@ -17,6 +17,10 @@ function rejectUnsupportedKeyValuesWrite(operation: "create" | "upsert"): void {
   process.exit(1);
 }
 
+function snapshotHeaders(opts: Record<string, unknown>): [Record<string, string>] | [] {
+  return opts.snapshot ? [{ "NGSILD-Snapshot": String(opts.snapshot) }] : [];
+}
+
 export function registerEntitiesCommand(program: Command): void {
   const entities = program
     .command("entities")
@@ -47,6 +51,7 @@ export function registerEntitiesCommand(program: Command): void {
         "Each scope level must start with a letter (digit-leading levels like /Madrid/1st are rejected).",
     )
     .option("--count-only", "Only show the total count without listing entities")
+    .option("--snapshot <id>", "Read from a frozen-view snapshot (NGSILD-Snapshot header)")
     .option("--key-values", "Request simplified key-value format")
     .option("--sys-attrs", "Include system attributes (createdAt, modifiedAt)")
     .option(
@@ -83,7 +88,7 @@ export function registerEntitiesCommand(program: Command): void {
         if (opts.sysAttrs) optionsList.push("sysAttrs");
         if (optionsList.length > 0) params.options = optionsList.join(",");
 
-        const response = await client.get("/entities", params);
+        const response = await client.get("/entities", params, ...snapshotHeaders(opts));
         if (opts.countOnly) {
           printCount(response.count ?? 0);
         } else {
@@ -283,6 +288,7 @@ export function registerEntitiesCommand(program: Command): void {
     .argument("<id>", "Entity ID")
     .option("--key-values", "Request simplified key-value format")
     .option("--sys-attrs", "Include system attributes (createdAt, modifiedAt)")
+    .option("--snapshot <id>", "Read from a frozen-view snapshot (NGSILD-Snapshot header)")
     .action(
       withErrorHandler(async (id: string, opts: Record<string, unknown>, cmd: Command) => {
         const client = createClient(cmd);
@@ -297,6 +303,7 @@ export function registerEntitiesCommand(program: Command): void {
         const response = await client.get(
           `/entities/${encodeURIComponent(id)}`,
           params,
+          ...snapshotHeaders(opts),
         );
         outputResponse(response, format);
       }),

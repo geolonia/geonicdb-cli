@@ -47,3 +47,14 @@ Feature: Snapshot management
     And I save the ID from the JSON output
     When I run `geonic snapshots clone $ID` replacing ID
     Then the exit code should be 0
+
+  Scenario: Create a frozen-view snapshot with --query
+    Given I am logged in
+    When I run `geonic snapshots create --query '{entities:[{type:"Room"}]}' --lifetime PT1H`
+    Then the exit code should be 0
+    And the output should contain "Snapshot accepted"
+
+  Scenario: Frozen-view options require --query
+    Given I am logged in
+    When I run `geonic snapshots create --lifetime PT1H`
+    Then the exit code should be 1
