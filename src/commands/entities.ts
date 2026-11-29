@@ -18,7 +18,10 @@ function rejectUnsupportedKeyValuesWrite(operation: "create" | "upsert"): void {
 }
 
 function snapshotHeaders(opts: Record<string, unknown>): [Record<string, string>] | [] {
-  return opts.snapshot ? [{ "NGSILD-Snapshot": String(opts.snapshot) }] : [];
+  if (opts.snapshot === undefined) return [];
+  const id = String(opts.snapshot).trim();
+  if (id === "") throw new Error("--snapshot requires a non-empty snapshot ID");
+  return [{ "NGSILD-Snapshot": id }];
 }
 
 export function registerEntitiesCommand(program: Command): void {

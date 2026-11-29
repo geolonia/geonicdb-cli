@@ -72,6 +72,13 @@ describe("snapshots command", () => {
   });
 
   describe("create", () => {
+    it("rejects an invalid --priority", async () => {
+      await expect(
+        runCommand(program, ["snapshots", "create", "--query", "{}", "--priority", "3abc"]),
+      ).rejects.toThrow("integer from 1 to 10");
+      expect(mockClient.post).not.toHaveBeenCalled();
+    });
+
     it("posts a frozen-view body with --query and reports the Location id", async () => {
       mockClient.post.mockResolvedValue({
         ...mockResponse(undefined, 201),

@@ -247,6 +247,13 @@ describe("entities command", () => {
   });
 
   describe("get", () => {
+    it("rejects an empty --snapshot before sending a request", async () => {
+      await expect(
+        runCommand(program, ["entities", "get", "e1", "--snapshot", ""]),
+      ).rejects.toThrow("non-empty snapshot ID");
+      expect(mockClient.get).not.toHaveBeenCalled();
+    });
+
     it("sends the NGSILD-Snapshot header with --snapshot", async () => {
       mockClient.get.mockResolvedValue(mockResponse({ id: "e1" }));
       await runCommand(program, ["entities", "get", "e1", "--snapshot", "urn:ngsi-ld:Snapshot:a"]);

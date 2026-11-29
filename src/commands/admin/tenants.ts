@@ -182,7 +182,7 @@ export function registerTenantsCommand(parent: Command): void {
     .description("Show a tenant's usage history")
     .option("--start-date <date>", "Start date (YYYY-MM-DD)")
     .option("--end-date <date>", "End date (YYYY-MM-DD)")
-    .option("--limit <n>", "Maximum number of records", parseInt)
+    .option("--limit <n>", "Maximum number of records", parseNonNegativeInt)
     .action(
       withErrorHandler(async (id: unknown, opts: Record<string, unknown>, cmd: Command) => {
         const client = createClient(cmd);

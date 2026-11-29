@@ -1,4 +1,4 @@
-import type { Command } from "commander";
+import { InvalidArgumentError, type Command } from "commander";
 import {
   withErrorHandler,
   createClient,
@@ -8,6 +8,14 @@ import {
 import { printSuccess } from "../output.js";
 import { parseJsonInput } from "../input.js";
 import { addExamples } from "./help.js";
+
+function parsePriority(value: string): number {
+  const n = Number(value);
+  if (!/^\d+$/.test(value) || n < 1 || n > 10) {
+    throw new InvalidArgumentError("Must be an integer from 1 to 10.");
+  }
+  return n;
+}
 
 export function registerSnapshotsCommand(program: Command): void {
   const snapshots = program
@@ -93,7 +101,7 @@ export function registerSnapshotsCommand(program: Command): void {
       "ETSI frozen-view Query object or array (JSON, @file or -); makes this an asynchronous frozen-view snapshot",
     )
     .option("--id <uri>", "Snapshot ID (frozen view only; duplicate is a 409)")
-    .option("--priority <n>", "Snapshot priority 1-10, default 5 (frozen view only)", parseInt)
+    .option("--priority <n>", "Snapshot priority 1-10, default 5 (frozen view only)", parsePriority)
     .option("--lifetime <iso8601>", "Snapshot lifetime, e.g. PT1H (max 24h; frozen view only)")
     .action(
       withErrorHandler(async (opts: Record<string, unknown>, cmd: Command) => {
