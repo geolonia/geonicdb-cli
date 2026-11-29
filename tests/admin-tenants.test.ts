@@ -703,6 +703,48 @@ describe("admin tenants commands", () => {
     });
   });
 
+  describe("tenants quotas / usage / ip-restrictions / deletion-report", () => {
+    it("quotas GETs without JSON and PUTs with JSON", async () => {
+      client.rawRequest.mockResolvedValue(mockResponse({}));
+      await runCommand(makeProgram(), ["admin", "tenants", "quotas", "t1"]);
+      expect(client.rawRequest).toHaveBeenCalledWith("GET", "/admin/tenants/t1/quotas");
+      vi.mocked(parseJsonInput).mockResolvedValue({ maxEntities: 10 });
+      await runCommand(makeProgram(), ["admin", "tenants", "quotas", "t1", '{"maxEntities":10}']);
+      expect(client.rawRequest).toHaveBeenCalledWith("PUT", "/admin/tenants/t1/quotas", {
+        body: { maxEntities: 10 },
+      });
+    });
+
+    it("usage passes date and limit params", async () => {
+      client.rawRequest.mockResolvedValue(mockResponse({}));
+      await runCommand(makeProgram(), [
+        "admin", "tenants", "usage", "t1", "--start-date", "2026-11-01", "--limit", "5",
+      ]);
+      expect(client.rawRequest).toHaveBeenCalledWith("GET", "/admin/tenants/t1/usage", {
+        params: { startDate: "2026-11-01", limit: "5" },
+      });
+    });
+
+    it("ip-restrictions supports get, put and --delete", async () => {
+      client.rawRequest.mockResolvedValue(mockResponse({}));
+      await runCommand(makeProgram(), ["admin", "tenants", "ip-restrictions", "t1"]);
+      expect(client.rawRequest).toHaveBeenCalledWith("GET", "/admin/tenants/t1/ip-restrictions");
+      vi.mocked(parseJsonInput).mockResolvedValue({ scope: "admin" });
+      await runCommand(makeProgram(), ["admin", "tenants", "ip-restrictions", "t1", '{"scope":"admin"}']);
+      expect(client.rawRequest).toHaveBeenCalledWith("PUT", "/admin/tenants/t1/ip-restrictions", {
+        body: { scope: "admin" },
+      });
+      await runCommand(makeProgram(), ["admin", "tenants", "ip-restrictions", "t1", "--delete"]);
+      expect(client.rawRequest).toHaveBeenCalledWith("DELETE", "/admin/tenants/t1/ip-restrictions");
+    });
+
+    it("deletion-report GETs the report", async () => {
+      client.rawRequest.mockResolvedValue(mockResponse({}));
+      await runCommand(makeProgram(), ["admin", "tenants", "deletion-report", "t1"]);
+      expect(client.rawRequest).toHaveBeenCalledWith("GET", "/admin/tenants/t1/deletion-report");
+    });
+  });
+
   describe("tenants users", () => {
     it("calls GET /admin/tenants/{tenantId}/users", async () => {
       client.rawRequest.mockResolvedValue(mockResponse([{ userId: "u1", role: "user" }]));
