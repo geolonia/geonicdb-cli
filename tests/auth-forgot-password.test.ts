@@ -169,7 +169,7 @@ describe("auth forgot-password", () => {
     fetchSpy.mockResolvedValue(new Response("Too Many Requests", { status: 429 }));
 
     await expect(runCommand(makeProgram(), ["auth", "forgot-password", "person@example.org"])).rejects.toThrow(
-      "Password reset request failed: Too Many Requests",
+      "Password reset request failed: Too Many Requests (HTTP 429)",
     );
     expect(printSuccess).not.toHaveBeenCalled();
   });
@@ -202,7 +202,7 @@ describe("auth forgot-password", () => {
     );
 
     await expect(runCommand(makeProgram(), ["auth", "forgot-password", "a@b"])).rejects.toThrow(
-      "Password reset request failed: Invalid email address",
+      "Password reset request failed: Invalid email address (HTTP 400)",
     );
   });
 
@@ -215,6 +215,28 @@ describe("auth forgot-password", () => {
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).not.toContain("\u001b");
   });
+
+  it.each([401, 403])(
+    "keeps the server's message on %i through the real error handler (no login hint)",
+    async (status) => {
+      const { withErrorHandler: realWithErrorHandler } =
+        await vi.importActual<typeof import("../src/helpers.js")>("../src/helpers.js");
+      const { requestPasswordReset } = await import("../src/commands/auth-forgot-password.js");
+      fetchSpy.mockResolvedValue(
+        new Response(JSON.stringify({ error: "Forbidden", description: "invalid token from proxy" }), { status }),
+      );
+
+      const run = realWithErrorHandler(async () => {
+        await requestPasswordReset("https://acme.geonicdb.geolonia.com", "person@example.org");
+      });
+      await expect(run()).rejects.toThrow("process.exit");
+
+      expect(printError).toHaveBeenCalledTimes(1);
+      expect(printError).toHaveBeenCalledWith(
+        `Password reset request failed: invalid token from proxy (HTTP ${status})`,
+      );
+    },
+  );
 
   it("falls back to the HTTP status when the error answer has no body", async () => {
     fetchSpy.mockResolvedValue(new Response(null, { status: 503 }));

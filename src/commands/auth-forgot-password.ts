@@ -1,7 +1,8 @@
 import { Command } from "commander";
 import { withErrorHandler, resolveOptions } from "../helpers.js";
 import { validateUrl } from "../config.js";
-import { GdbClient, GdbClientError } from "../client.js";
+import { GdbClient } from "../client.js";
+import { sanitizeServerText } from "../sanitize.js";
 import type { NgsiError } from "../types.js";
 import { printSuccess, printError, printInfo } from "../output.js";
 import { isInteractive, promptEmail } from "../prompt.js";
@@ -38,9 +39,11 @@ export async function requestPasswordReset(
       err = undefined;
     }
     const detail =
-      err?.description || err?.detail || err?.error || err?.title || text || `HTTP ${response.status}`;
-    // GdbClientError strips control characters from server text (#183).
-    throw new GdbClientError(`Password reset request failed: ${detail}`, response.status, err);
+      err?.description || err?.detail || err?.error || err?.title || text;
+    // A plain Error, not GdbClientError: withErrorHandler replaces a 401 (and some 403s)
+    // with a "log in again" hint, which is wrong for a request that sends no credentials.
+    // Strip control characters from server text ourselves (#183).
+    throw new Error(sanitizeServerText(`Password reset request failed: ${detail ? `${detail} (HTTP ${response.status})` : `HTTP ${response.status}`}`));
   }
   return {};
 }
