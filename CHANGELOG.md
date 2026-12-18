@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-18
+
 ### 2026-12-18
 - **Feat**: `auth forgot-password [email]` を追加。本体の `POST /auth/forgot-password`（geolonia/geonicdb#4006）でパスワード再設定メールを依頼する。トークンや API キーは送らない (#291)
 
@@ -468,7 +470,8 @@
 ### 2026-02-26
 - **Docs**: README にインストール手順・使い方・コマンドリファレンスを追加 (#1)
 
-[Unreleased]: https://github.com/geolonia/geonicdb-cli/compare/v0.29.1...HEAD
+[Unreleased]: https://github.com/geolonia/geonicdb-cli/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/geolonia/geonicdb-cli/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/geolonia/geonicdb-cli/compare/v0.28.0...v0.29.1
 [0.28.0]: https://github.com/geolonia/geonicdb-cli/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/geolonia/geonicdb-cli/compare/v0.26.1...v0.27.0
