@@ -1,6 +1,8 @@
 import { Command } from "commander";
 import { withErrorHandler, resolveOptions } from "../helpers.js";
 import { validateUrl } from "../config.js";
+import { GdbClient, GdbClientError } from "../client.js";
+import type { NgsiError } from "../types.js";
 import { printSuccess, printError, printInfo } from "../output.js";
 import { isInteractive, promptEmail } from "../prompt.js";
 import { addExamples, addNotes } from "./help.js";
@@ -14,17 +16,33 @@ const MAX_EMAIL_LENGTH = 254;
  * 202 with an empty body, whether or not the address has an account, so the CLI
  * cannot and does not say whether a mail was sent.
  */
-export async function requestPasswordReset(baseUrl: string, email: string): Promise<void> {
+export async function requestPasswordReset(
+  baseUrl: string,
+  email: string,
+  options: { dryRun?: boolean } = {},
+): Promise<{ dryRunCurl?: string }> {
   const url = new URL("/auth/forgot-password", baseUrl).toString();
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
+  const headers = { "Content-Type": "application/json" };
+  const body = JSON.stringify({ email });
+  // A real request sends an email, so --dry-run must stop before fetch.
+  if (options.dryRun) {
+    return { dryRunCurl: GdbClient.buildCurlCommand("POST", url, headers, body) };
+  }
+  const response = await fetch(url, { method: "POST", headers, body });
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Password reset request failed: ${text || `HTTP ${response.status}`}`);
+    let err: NgsiError | undefined;
+    try {
+      err = text ? (JSON.parse(text) as NgsiError) : undefined;
+    } catch {
+      err = undefined;
+    }
+    const detail =
+      err?.description || err?.detail || err?.error || err?.title || text || `HTTP ${response.status}`;
+    // GdbClientError strips control characters from server text (#183).
+    throw new GdbClientError(`Password reset request failed: ${detail}`, response.status, err);
   }
+  return {};
 }
 
 export function createForgotPasswordCommand(): Command {
@@ -55,7 +73,11 @@ export function createForgotPasswordCommand(): Command {
           process.exit(1);
         }
 
-        await requestPasswordReset(baseUrl, email);
+        const result = await requestPasswordReset(baseUrl, email, { dryRun: globalOpts.dryRun });
+        if (result.dryRunCurl) {
+          console.log(result.dryRunCurl);
+          return;
+        }
         printSuccess(
           `Request sent. If ${email} has an account on ${new URL(baseUrl).host}, a password reset email is on its way.`,
         );
@@ -67,6 +89,8 @@ export function createForgotPasswordCommand(): Command {
     "The server gives the same answer whether or not the account exists, so this command never tells you if an email was sent.",
     "No email arrives if the deployment has not turned on password recovery, the account is inactive, or the address is in a reserved domain such as example.com.",
     "The deployment is chosen by the URL (--url or the active profile), for example https://<subdomain>.geonicdb.jp.",
+    "Repeated requests for the same address are limited by the server and get the same answer, so wait for the email before asking again.",
+    "--dry-run prints the curl command and sends nothing.",
   ]);
 
   addExamples(command, [

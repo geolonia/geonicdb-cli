@@ -231,6 +231,8 @@ geonic auth forgot-password person@example.org --url https://acme.geonicdb.geolo
 
 No email arrives if the deployment has not turned on password recovery, the account is inactive, or the address is in a reserved domain such as `example.com`.
 
+`--dry-run` prints the curl command and sends nothing. Repeated requests for the same address are limited by the server and get the same answer, so wait for the email before asking again.
+
 #### API Key Token Exchange
 
 `auth token-exchange` performs a complete API key to JWT exchange:

@@ -174,6 +174,48 @@ describe("auth forgot-password", () => {
     expect(printSuccess).not.toHaveBeenCalled();
   });
 
+  it("--dry-run prints the curl command and sends nothing", async () => {
+    vi.mocked(resolveOptions).mockReturnValue({
+      url: "https://acme.geonicdb.geolonia.com",
+      profile: "default",
+      dryRun: true,
+    } as never);
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await runCommand(makeProgram(), ["auth", "forgot-password", "person@example.org"]);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(printSuccess).not.toHaveBeenCalled();
+    const printed = String(logSpy.mock.calls[0][0]);
+    expect(printed).toContain("curl");
+    expect(printed).toContain("https://acme.geonicdb.geolonia.com/auth/forgot-password");
+    expect(printed).toContain('{"email":"person@example.org"}');
+    logSpy.mockRestore();
+  });
+
+  it("shows the description from a JSON error body (e.g. 400 invalid email)", async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ error: "BadRequest", description: "Invalid email address" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(runCommand(makeProgram(), ["auth", "forgot-password", "a@b"])).rejects.toThrow(
+      "Password reset request failed: Invalid email address",
+    );
+  });
+
+  it("strips control characters from the server's error text", async () => {
+    fetchSpy.mockResolvedValue(new Response("bad\u001b[31mred", { status: 400 }));
+
+    const error = await runCommand(makeProgram(), ["auth", "forgot-password", "person@example.org"]).catch(
+      (e: unknown) => e as Error,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).not.toContain("\u001b");
+  });
+
   it("falls back to the HTTP status when the error answer has no body", async () => {
     fetchSpy.mockResolvedValue(new Response(null, { status: 503 }));
 
