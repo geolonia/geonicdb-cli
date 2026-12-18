@@ -8,7 +8,7 @@
 ## [Unreleased]
 
 ### 2026-12-18
-- **Feat**: `auth forgot-password [email]` を追加。本体の `POST /auth/forgot-password`（geolonia/geonicdb#4006）でパスワード再設定メールを依頼する。トークンや API キーは送らない (#PR)
+- **Feat**: `auth forgot-password [email]` を追加。本体の `POST /auth/forgot-password`（geolonia/geonicdb#4006）でパスワード再設定メールを依頼する。トークンや API キーは送らない (#291)
 
 ## [0.29.1] - 2026-11-29
 
