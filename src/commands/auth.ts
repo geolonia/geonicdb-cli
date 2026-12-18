@@ -24,6 +24,7 @@ import { addMeOAuthClientsSubcommand } from "./me-oauth-clients.js";
 import { addMeApiKeysSubcommand } from "./me-api-keys.js";
 import { addMePasswordSubcommand } from "./me-password.js";
 import { addMePoliciesSubcommand } from "./me-policies.js";
+import { createForgotPasswordCommand } from "./auth-forgot-password.js";
 
 /** 本体 TENANT.NAME_REGEX と同じ。--tenant の name|id 判定に使う (#217)。 */
 const TENANT_SERVICE_NAME_RE = /^[a-z0-9_]+$/;
@@ -750,6 +751,8 @@ export function registerAuthCommands(program: Command): void {
     },
   ]);
   auth.addCommand(platformLogin);
+
+  auth.addCommand(createForgotPasswordCommand());
 
   // me command (top-level, maps to /me API endpoint)
   const me = program

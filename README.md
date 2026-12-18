@@ -151,6 +151,7 @@ geonic profile use geolonia   # operate as geolonia tenant
 | `auth nonce` | Get a nonce and PoW challenge for API key authentication |
 | `auth token-exchange` | Exchange API key for a session JWT via nonce + PoW |
 | `auth platform-login` | Exchange AWS IAM (SigV4) for a 15-minute `platform_admin` token |
+| `auth forgot-password [email]` | Request a password reset email for an account on the deployment |
 
 #### Email/Password Login
 
@@ -217,6 +218,20 @@ geonic auth platform-login --aws-region ap-northeast-1 --dry-run   # curl with A
 | `--aws-region <region>` | SigV4 region (else `AWS_REGION`, else the profile's `region`) |
 
 On success the CLI clears `refreshToken` / `clientId` / `clientSecret` from the profile so automatic re-auth cannot run against `/auth/refresh`. A 403 means the caller is not an allowed IAM principal — the same message also covers bad SigV4 signatures, wrong region, or invalid credentials (API Gateway / Lambda both surface 403).
+
+#### Forgot password
+
+`auth forgot-password` asks the deployment in `--url` (or the active profile) to email a password reset link. It sends no token or API key. The server answers the same way whether or not the account exists, so the CLI never says whether an email went out. The link works once and expires after 1 hour; after setting the new password, log in with `geonic auth login`.
+
+```bash
+geonic auth forgot-password person@example.org
+geonic auth forgot-password                       # prompts for the email
+geonic auth forgot-password person@example.org --url https://acme.geonicdb.geolonia.com
+```
+
+No email arrives if the deployment has not turned on password recovery, the account is inactive, or the address is in a reserved domain such as `example.com`.
+
+`--dry-run` prints the curl command and sends nothing. Repeated requests for the same address are limited by the server and get the same answer, so wait for the email before asking again.
 
 #### API Key Token Exchange
 
